@@ -20,7 +20,27 @@ Set Run Terminal Command to Automatic for the allowlist to take effect. Exact wh
 
 ## Windows validation
 
-The custom Windows workflow builds a win32-x64 VSIX, checks core and extension types and runs focused core and GUI tests. Download the artifact from the successful workflow run. No Marketplace publication.
+The custom Windows workflow builds a win32-x64 VSIX, checks core and extension types and runs focused core and GUI tests. Download `custom-continue-win32-x64` from the successful workflow run. The artifact contains the VSIX, its SHA-256 checksum, and `custom-build.json` with the source commit, build ID, and extension version.
+
+Extract the artifact and run these commands in PowerShell from its directory. The VSIX installation uses separate VS Code directories and does not require fetching extension dependencies from the Marketplace.
+
+```powershell
+$build = Get-Content -Raw -LiteralPath ./custom-build.json | ConvertFrom-Json
+$vsix = (Resolve-Path -LiteralPath $build.package).Path
+if ((Get-FileHash -LiteralPath $vsix -Algorithm SHA256).Hash -ne $build.sha256) {
+  throw "VSIX checksum mismatch"
+}
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+$userData = New-Item -ItemType Directory -Path (Join-Path $testRoot 'user-data/User') -Force
+'{"extensions.autoUpdate":false,"extensions.autoCheckUpdates":false}' |
+  Set-Content -LiteralPath (Join-Path $userData.FullName 'settings.json')
+$env:CONTINUE_GLOBAL_DIR = (New-Item -ItemType Directory -Path (Join-Path $testRoot 'continue')).FullName
+$workspace = (New-Item -ItemType Directory -Path (Join-Path $testRoot 'workspace')).FullName
+$codeArgs = @('--user-data-dir', (Join-Path $testRoot 'user-data'), '--extensions-dir', (Join-Path $testRoot 'extensions'))
+code @codeArgs --install-extension $vsix
+if ($LASTEXITCODE -ne 0) { throw "VSIX installation failed" }
+code @codeArgs --new-window $workspace
+```
 
 For manual integration validation, use a disposable workspace and separate VS Code user-data and extension directories. Verify:
 
@@ -33,4 +53,9 @@ For manual integration validation, use a disposable workspace and separate VS Co
 - Ollama agent completes successive tool calls.
 - Config profiles remain available when one directory cannot be read.
 
-Do not merge or deploy until CI and manual integration checks pass. Roll back by uninstalling the test VSIX and restoring the previous extension and configuration.
+Do not merge or deploy until CI and manual integration checks pass. For rollback, close the test window, run `code @codeArgs --uninstall-extension Continue.continue`, and install the previous VSIX using the same `@codeArgs` if you want to reuse the test profile.
+
+## Changelog
+
+- Use a native Windows file URL in terminal path regression coverage, including a percent-encoded space.
+- Include the Windows package checksum and commit metadata in the validated CI artifact.
