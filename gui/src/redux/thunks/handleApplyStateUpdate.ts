@@ -51,7 +51,9 @@ export const handleApplyStateUpdate = createAsyncThunk<
 
         if (
           applyState.status === "done" &&
-          toolCallState?.toolCall.function.name &&
+          toolCallState?.status === "calling" &&
+          getState().session.mode === "agent" &&
+          toolCallState.toolCall.function.name &&
           getState().ui.toolSettings[toolCallState.toolCall.function.name] ===
             "allowedWithoutPermission"
         ) {

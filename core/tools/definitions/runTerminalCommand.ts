@@ -1,4 +1,11 @@
 import os from "os";
+import fs from "fs";
+import path from "path";
+import { getContinueGlobalPath } from "../../util/paths";
+import {
+  applyTerminalApprovalRules,
+  parseTerminalApprovalRules,
+} from "../terminalApprovalRules";
 import { Tool } from "../..";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 import {
@@ -65,9 +72,34 @@ export const runTerminalCommandTool: Tool = {
     basePolicy: ToolPolicy,
     parsedArgs: Record<string, unknown>,
   ): ToolPolicy => {
-    return evaluateTerminalCommandSecurity(
+    const evaluatedPolicy = evaluateTerminalCommandSecurity(
       basePolicy,
       parsedArgs.command as string,
+    );
+
+    if (evaluatedPolicy === "disabled") {
+      return "disabled";
+    }
+
+    let rules;
+    try {
+      const rulesPath = path.join(
+        getContinueGlobalPath(),
+        "terminal-approval.json",
+      );
+      rules = parseTerminalApprovalRules(fs.readFileSync(rulesPath, "utf8"));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        // Invalid configuration must never silently grant automatic execution.
+        return "allowedWithPermission";
+      }
+    }
+
+    return applyTerminalApprovalRules(
+      basePolicy,
+      evaluatedPolicy,
+      parsedArgs.command as string,
+      rules,
     );
   },
   systemMessageDescription: {

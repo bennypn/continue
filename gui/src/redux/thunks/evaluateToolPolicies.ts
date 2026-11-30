@@ -22,19 +22,24 @@ async function evaluateToolPolicy(
   toolCallState: ToolCallState,
   toolPolicies: ToolPolicies,
 ): Promise<EvaluatedPolicy> {
-  // allow edit tool calls without permission
-  if (isEditTool(toolCallState.toolCall.function.name)) {
-    return { policy: "allowedWithoutPermission", toolCallState };
-  }
-
+  const toolName = toolCallState.toolCall.function.name;
+  const activeTool = activeTools.find(
+    (tool) => tool.function.name === toolName,
+  );
   const basePolicy =
-    toolPolicies[toolCallState.toolCall.function.name] ??
-    activeTools.find(
-      (tool) => tool.function.name === toolCallState.toolCall.function.name,
-    )?.defaultToolPolicy ??
+    toolPolicies[toolName] ??
+    activeTool?.defaultToolPolicy ??
     DEFAULT_TOOL_SETTING;
 
-  const toolName = toolCallState.toolCall.function.name;
+  // Never execute excluded tools, including client-side edit tools.
+  if (!activeTool || basePolicy === "disabled") {
+    return { policy: "disabled", toolCallState };
+  }
+
+  // Edit tools present their own diff approval UI.
+  if (isEditTool(toolName)) {
+    return { policy: "allowedWithoutPermission", toolCallState };
+  }
   const result = await ideMessenger.request("tools/evaluatePolicy", {
     toolName,
     basePolicy,
@@ -53,9 +58,6 @@ async function evaluateToolPolicy(
 
   // Ensure dynamic policy cannot be more lenient than base policy
   // Policy hierarchy (most restrictive to least): disabled > allowedWithPermission > allowedWithoutPermission
-  if (basePolicy === "disabled") {
-    return { policy: "disabled", displayValue, toolCallState }; // Cannot override disabled
-  }
   if (
     basePolicy === "allowedWithPermission" &&
     dynamicPolicy === "allowedWithoutPermission"

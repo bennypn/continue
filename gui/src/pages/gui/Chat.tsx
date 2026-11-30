@@ -185,6 +185,9 @@ export function Chat() {
       // Reject all pending apply states
       latestPendingApplyStates.forEach((applyState) => {
         if (applyState.status !== "closed") {
+          if (applyState.toolCallId) {
+            dispatch(cancelToolCall({ toolCallId: applyState.toolCallId }));
+          }
           ideMessenger.post("rejectDiff", applyState);
         }
       });

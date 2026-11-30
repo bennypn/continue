@@ -1,0 +1,71 @@
+name: Custom Continue Windows validation
+
+on:
+  push:
+    branches: [fix/terminal-auto-approve]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+      - uses: ./.github/actions/build-vscode-extension
+        with:
+          platform: win32
+          arch: x64
+          npm_config_arch: x64
+          pre-release: false
+          github-token: ${{ github.token }}
+      - name: Check core types
+        run: npm --prefix core run tsc:check
+      - name: Check extension types
+        run: npm --prefix extensions/vscode run tsc:check
+      - name: Run core permission regression tests
+        shell: bash
+        run: |
+          export CONTINUE_GLOBAL_DIR="$RUNNER_TEMP/continue-test-config"
+          mkdir -p "$CONTINUE_GLOBAL_DIR"
+          npm --prefix core run vitest -- tools/terminalApprovalRules.vitest.ts tools/implementations/runTerminalCommand.vitest.ts
+      - name: Run Ollama regression tests
+        run: npm --prefix core test -- --runInBand llm/llms/Ollama.test.ts
+      - name: Run GUI tests
+        run: npm --prefix gui test
+      - name: Generate Windows VSIX checksum and build metadata
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem extensions/vscode -Filter '*.vsix' -File)
+          if ($packages.Count -ne 1) {
+            throw "Expected one VSIX, found $($packages.Count)"
+          }
+          $package = $packages[0]
+          $checksum = (Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$checksum  $($package.Name)" | Set-Content -LiteralPath "$($package.FullName).sha256" -Encoding utf8
+          $metadata = [ordered]@{
+            buildId = "custom-continue-win32-x64-$($env:GITHUB_SHA.Substring(0, 12))"
+            commit = $env:GITHUB_SHA
+            version = (Get-Content extensions/vscode/package.json -Raw | ConvertFrom-Json).version
+            package = $package.Name
+            sha256 = $checksum
+          }
+          $metadata | ConvertTo-Json | Set-Content -LiteralPath extensions/vscode/custom-build.json -Encoding utf8
+      - name: Upload validated Windows VSIX
+        uses: actions/upload-artifact@v7
+        with:
+          name: custom-continue-win32-x64
+          path: |
+            extensions/vscode/*.vsix
+            extensions/vscode/*.vsix.sha256
+            extensions/vscode/custom-build.json
+          if-no-files-found: error
