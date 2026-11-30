@@ -807,7 +807,7 @@ describe("runTerminalCommandTool.evaluateToolCallPolicy", () => {
       args,
     );
 
-    expect(result).toBe("allowedWithoutPermission");
+    expect(result).toBe("allowedWithPermission");
   });
 
   it("should handle null command gracefully", () => {
@@ -819,7 +819,7 @@ describe("runTerminalCommandTool.evaluateToolCallPolicy", () => {
       args,
     );
 
-    expect(result).toBe("allowedWithoutPermission");
+    expect(result).toBe("allowedWithPermission");
   });
 
   it("should handle empty command string", () => {
@@ -831,7 +831,7 @@ describe("runTerminalCommandTool.evaluateToolCallPolicy", () => {
       args,
     );
 
-    expect(result).toBe("allowedWithoutPermission");
+    expect(result).toBe("allowedWithPermission");
   });
 
   it("should disable dangerous commands like rm -rf /", () => {
