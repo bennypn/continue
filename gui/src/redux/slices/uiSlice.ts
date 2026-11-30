@@ -78,8 +78,12 @@ export const uiSlice = createSlice({
     },
     // Tools
     addTool: (state, action: PayloadAction<Tool>) => {
-      state.toolSettings[action.payload.function.name] =
-        action.payload.defaultToolPolicy ?? DEFAULT_TOOL_SETTING;
+      const toolName = action.payload.function.name;
+      // Register new tools without overwriting persisted user preferences.
+      if (!Object.prototype.hasOwnProperty.call(state.toolSettings, toolName)) {
+        state.toolSettings[toolName] =
+          action.payload.defaultToolPolicy ?? DEFAULT_TOOL_SETTING;
+      }
     },
     setToolPolicy: (
       state,
