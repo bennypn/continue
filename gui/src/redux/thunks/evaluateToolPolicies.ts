@@ -22,19 +22,20 @@ async function evaluateToolPolicy(
   toolCallState: ToolCallState,
   toolPolicies: ToolPolicies,
 ): Promise<EvaluatedPolicy> {
-  // allow edit tool calls without permission
-  if (isEditTool(toolCallState.toolCall.function.name)) {
-    return { policy: "allowedWithoutPermission", toolCallState };
+  const toolName = toolCallState.toolCall.function.name;
+  const activeTool = activeTools.find((tool) => tool.function.name === toolName);
+  const basePolicy =
+    toolPolicies[toolName] ?? activeTool?.defaultToolPolicy ?? DEFAULT_TOOL_SETTING;
+
+  // Never execute excluded tools, including client-side edit tools.
+  if (!activeTool || basePolicy === "disabled") {
+    return { policy: "disabled", toolCallState };
   }
 
-  const basePolicy =
-    toolPolicies[toolCallState.toolCall.function.name] ??
-    activeTools.find(
-      (tool) => tool.function.name === toolCallState.toolCall.function.name,
-    )?.defaultToolPolicy ??
-    DEFAULT_TOOL_SETTING;
-
-  const toolName = toolCallState.toolCall.function.name;
+  // Edit tools present their own diff approval UI.
+  if (isEditTool(toolName)) {
+    return { policy: "allowedWithoutPermission", toolCallState };
+  }
   const result = await ideMessenger.request("tools/evaluatePolicy", {
     toolName,
     basePolicy,
