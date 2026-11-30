@@ -537,8 +537,13 @@ describe("runTerminalCommandImpl", () => {
       });
 
       it("should properly convert file:// URIs to paths", () => {
-        const fileUri = "file:///home/user/workspace";
-        const expectedPath = "/home/user/workspace";
+        const isWindows = process.platform === "win32";
+        const fileUri = isWindows
+          ? "file:///C:/Users/user/test%20workspace"
+          : "file:///home/user/test%20workspace";
+        const expectedPath = isWindows
+          ? "C:\\Users\\user\\test workspace"
+          : "/home/user/test workspace";
 
         // Test that fileURLToPath works correctly with file:// URIs
         expect(fileURLToPath(fileUri)).toBe(expectedPath);
@@ -847,26 +852,37 @@ describe("runTerminalCommandTool.evaluateToolCallPolicy", () => {
   });
 
   it("should honor explicit automatic policy for high-risk network commands", () => {
-    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
-      "allowedWithoutPermission", { command: "curl http://example.com" },
-    )).toBe("allowedWithoutPermission");
+    expect(
+      runTerminalCommandTool.evaluateToolCallPolicy!(
+        "allowedWithoutPermission",
+        { command: "curl http://example.com" },
+      ),
+    ).toBe("allowedWithoutPermission");
   });
 
   it("should honor automatic policy for development commands", () => {
-    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
-      "allowedWithoutPermission", { command: "python -m pytest" },
-    )).toBe("allowedWithoutPermission");
+    expect(
+      runTerminalCommandTool.evaluateToolCallPolicy!(
+        "allowedWithoutPermission",
+        { command: "python -m pytest" },
+      ),
+    ).toBe("allowedWithoutPermission");
   });
 
   it("should preserve ask-first policy for development commands", () => {
-    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
-      "allowedWithPermission", { command: "python -m pytest" },
-    )).toBe("allowedWithPermission");
+    expect(
+      runTerminalCommandTool.evaluateToolCallPolicy!("allowedWithPermission", {
+        command: "python -m pytest",
+      }),
+    ).toBe("allowedWithPermission");
   });
 
   it("should retain critical command blocks in automatic mode", () => {
-    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
-      "allowedWithoutPermission", { command: "sudo apt-get update" },
-    )).toBe("disabled");
+    expect(
+      runTerminalCommandTool.evaluateToolCallPolicy!(
+        "allowedWithoutPermission",
+        { command: "sudo apt-get update" },
+      ),
+    ).toBe("disabled");
   });
 });
