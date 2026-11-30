@@ -1,4 +1,8 @@
 import os from "os";
+import fs from "fs";
+import path from "path";
+import { getContinueGlobalPath } from "../../util/paths";
+import { applyTerminalApprovalRules, parseTerminalApprovalRules } from "../terminalApprovalRules";
 import { Tool } from "../..";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 import {
@@ -70,15 +74,24 @@ export const runTerminalCommandTool: Tool = {
       parsedArgs.command as string,
     );
 
-    // Honor explicit automatic approval while retaining critical command blocks.
-    if (
-      basePolicy === "allowedWithoutPermission" &&
-      evaluatedPolicy === "allowedWithPermission"
-    ) {
-      return "allowedWithoutPermission";
+    if (evaluatedPolicy === "disabled") {
+      return "disabled";
     }
 
-    return evaluatedPolicy;
+    let rules;
+    try {
+      const rulesPath = path.join(getContinueGlobalPath(), "terminal-approval.json");
+      rules = parseTerminalApprovalRules(fs.readFileSync(rulesPath, "utf8"));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        // Invalid configuration must never silently grant automatic execution.
+        return "allowedWithPermission";
+      }
+    }
+
+    return applyTerminalApprovalRules(
+      basePolicy, evaluatedPolicy, parsedArgs.command as string, rules,
+    );
   },
   systemMessageDescription: {
     prefix: `To run a terminal command, use the ${BuiltInToolNames.RunTerminalCommand} tool
