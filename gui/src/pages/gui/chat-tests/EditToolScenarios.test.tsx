@@ -1,4 +1,5 @@
 import { BuiltInToolNames } from "core/tools/builtIn";
+import { editFileTool } from "core/tools/definitions/editFile";
 import { updateConfig } from "../../../redux/slices/configSlice";
 import { renderWithProviders } from "../../../util/test/render";
 import { Chat } from "../Chat";
@@ -6,7 +7,7 @@ import { Chat } from "../Chat";
 import { waitFor } from "@testing-library/dom";
 import { act } from "@testing-library/react";
 import { ChatMessage } from "core";
-import { setInactive } from "../../../redux/slices/sessionSlice";
+import { setInactive, setMode } from "../../../redux/slices/sessionSlice";
 import {
   getElementByTestId,
   getElementByText,
@@ -65,6 +66,7 @@ test(
 
     // Reset streaming state to prevent test interference
     store.dispatch(setInactive());
+    store.dispatch(setMode("agent"));
 
     ideMessenger.responses["getWorkspaceDirs"] = [EDIT_WORKSPACE_DIR];
     // Provide empty open files to avoid MockIdeMessenger throwing on getOpenFiles
@@ -85,6 +87,7 @@ test(
     store.dispatch(
       updateConfig({
         ...currentConfig,
+        tools: [editFileTool],
         selectedModelByRole: {
           ...currentConfig.selectedModelByRole,
           chat: {
