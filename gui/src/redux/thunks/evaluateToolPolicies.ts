@@ -23,9 +23,13 @@ async function evaluateToolPolicy(
   toolPolicies: ToolPolicies,
 ): Promise<EvaluatedPolicy> {
   const toolName = toolCallState.toolCall.function.name;
-  const activeTool = activeTools.find((tool) => tool.function.name === toolName);
+  const activeTool = activeTools.find(
+    (tool) => tool.function.name === toolName,
+  );
   const basePolicy =
-    toolPolicies[toolName] ?? activeTool?.defaultToolPolicy ?? DEFAULT_TOOL_SETTING;
+    toolPolicies[toolName] ??
+    activeTool?.defaultToolPolicy ??
+    DEFAULT_TOOL_SETTING;
 
   // Never execute excluded tools, including client-side edit tools.
   if (!activeTool || basePolicy === "disabled") {

@@ -9,7 +9,10 @@ import ToggleSwitch from "../../../components/gui/Switch";
 import { ToolTip } from "../../../components/gui/Tooltip";
 import { Card } from "../../../components/ui";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
-import { setEnabledToolsPolicy, toggleToolGroupSetting } from "../../../redux/slices/uiSlice";
+import {
+  setEnabledToolsPolicy,
+  toggleToolGroupSetting,
+} from "../../../redux/slices/uiSlice";
 import { ToolPolicyItem } from "./ToolPolicyItem";
 
 interface ToolPoliciesGroupProps {
@@ -124,10 +127,15 @@ export function ToolPoliciesGroup({
                   disabled={allToolsOff || !isGroupEnabled}
                   onClick={() => {
                     setConfirmAutomatic(false);
-                    dispatch(setEnabledToolsPolicy({
-                      tools: tools.map((tool) => ({ name: tool.function.name, defaultPolicy: tool.defaultToolPolicy })),
-                      policy: "allowedWithPermission",
-                    }));
+                    dispatch(
+                      setEnabledToolsPolicy({
+                        tools: tools.map((tool) => ({
+                          name: tool.function.name,
+                          defaultPolicy: tool.defaultToolPolicy,
+                        })),
+                        policy: "allowedWithPermission",
+                      }),
+                    );
                   }}
                 >
                   Ask First for enabled tools
@@ -135,18 +143,39 @@ export function ToolPoliciesGroup({
               </div>
               {confirmAutomatic && (
                 <div className="space-y-2 text-xs" role="alert">
-                  <p>Enabled built-in tools may edit files and execute terminal commands without further approval. Excluded tools remain excluded. Automatic mode is not a sandbox.</p>
-                  <button type="button" className="rounded border px-2 py-1"
-                    disabled={allToolsOff || !isGroupEnabled || mode !== "agent"}
+                  <p>
+                    Enabled built-in tools may edit files and execute terminal
+                    commands without further approval. Excluded tools remain
+                    excluded. Automatic mode is not a sandbox.
+                  </p>
+                  <button
+                    type="button"
+                    className="rounded border px-2 py-1"
+                    disabled={
+                      allToolsOff || !isGroupEnabled || mode !== "agent"
+                    }
                     onClick={() => {
-                      dispatch(setEnabledToolsPolicy({
-                        tools: tools.map((tool) => ({ name: tool.function.name, defaultPolicy: tool.defaultToolPolicy })),
-                        policy: "allowedWithoutPermission",
-                      }));
+                      dispatch(
+                        setEnabledToolsPolicy({
+                          tools: tools.map((tool) => ({
+                            name: tool.function.name,
+                            defaultPolicy: tool.defaultToolPolicy,
+                          })),
+                          policy: "allowedWithoutPermission",
+                        }),
+                      );
                       setConfirmAutomatic(false);
-                    }}>Confirm Automatic</button>
-                  <button type="button" className="ml-2 rounded border px-2 py-1"
-                    onClick={() => setConfirmAutomatic(false)}>Cancel</button>
+                    }}
+                  >
+                    Confirm Automatic
+                  </button>
+                  <button
+                    type="button"
+                    className="ml-2 rounded border px-2 py-1"
+                    onClick={() => setConfirmAutomatic(false)}
+                  >
+                    Cancel
+                  </button>
                 </div>
               )}
             </div>

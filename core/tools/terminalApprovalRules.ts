@@ -13,9 +13,8 @@ export function parseTerminalApprovalRules(raw: string): TerminalApprovalRules {
   }
   const rules = value as Record<string, unknown>;
   const isCommandList = (list: unknown): list is string[] =>
-    Array.isArray(list) && list.every(
-      (entry) => typeof entry === "string" && entry.trim().length > 0,
-    );
+    Array.isArray(list) &&
+    list.every((entry) => typeof entry === "string" && entry.trim().length > 0);
   if (
     (rules.mode !== "allowlist" && rules.mode !== "automatic") ||
     !isCommandList(rules.allow) ||

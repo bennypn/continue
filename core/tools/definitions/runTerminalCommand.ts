@@ -2,7 +2,10 @@ import os from "os";
 import fs from "fs";
 import path from "path";
 import { getContinueGlobalPath } from "../../util/paths";
-import { applyTerminalApprovalRules, parseTerminalApprovalRules } from "../terminalApprovalRules";
+import {
+  applyTerminalApprovalRules,
+  parseTerminalApprovalRules,
+} from "../terminalApprovalRules";
 import { Tool } from "../..";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 import {
@@ -80,7 +83,10 @@ export const runTerminalCommandTool: Tool = {
 
     let rules;
     try {
-      const rulesPath = path.join(getContinueGlobalPath(), "terminal-approval.json");
+      const rulesPath = path.join(
+        getContinueGlobalPath(),
+        "terminal-approval.json",
+      );
       rules = parseTerminalApprovalRules(fs.readFileSync(rulesPath, "utf8"));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
@@ -90,7 +96,10 @@ export const runTerminalCommandTool: Tool = {
     }
 
     return applyTerminalApprovalRules(
-      basePolicy, evaluatedPolicy, parsedArgs.command as string, rules,
+      basePolicy,
+      evaluatedPolicy,
+      parsedArgs.command as string,
+      rules,
     );
   },
   systemMessageDescription: {

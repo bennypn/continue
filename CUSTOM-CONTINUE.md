@@ -23,6 +23,7 @@ Set Run Terminal Command to Automatic for the allowlist to take effect. Exact wh
 The custom Windows workflow builds a win32-x64 VSIX, checks core and extension types and runs focused core and GUI tests. Download the artifact from the successful workflow run. No Marketplace publication.
 
 For manual integration validation, use a disposable workspace and separate VS Code user-data and extension directories. Verify:
+
 - Ask First prompts for terminal commands and edit diffs.
 - Automatic runs benign commands without Ctrl+Enter and accepts agent edit diffs.
 - Allowlist allows an exact entry and prompts for a different command.

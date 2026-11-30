@@ -102,7 +102,10 @@ export const uiSlice = createSlice({
       }>,
     ) => {
       for (const tool of action.payload.tools) {
-        const current = state.toolSettings[tool.name] ?? tool.defaultPolicy ?? DEFAULT_TOOL_SETTING;
+        const current =
+          state.toolSettings[tool.name] ??
+          tool.defaultPolicy ??
+          DEFAULT_TOOL_SETTING;
         if (current !== "disabled") {
           state.toolSettings[tool.name] = action.payload.policy;
         }
