@@ -1,5 +1,8 @@
 import { act } from "@testing-library/react";
 import { ChatMessage } from "core";
+import { serializeTool } from "core/tools";
+import { createNewFileTool } from "core/tools/definitions/createNewFile";
+import { readFileTool } from "core/tools/definitions/readFile";
 import { renderWithProviders } from "../../../util/test/render";
 import { sendInputWithMockedResponse } from "../../../util/test/utils";
 import { Chat } from "../Chat";
@@ -19,7 +22,7 @@ describe("Parallel Tool Calls - Basic", () => {
           id: "tool-call-1",
           type: "function",
           function: {
-            name: "read_file",
+            name: readFileTool.function.name,
             arguments: JSON.stringify({ filepath: "test.js" }),
           },
         },
@@ -27,10 +30,10 @@ describe("Parallel Tool Calls - Basic", () => {
           id: "tool-call-2",
           type: "function",
           function: {
-            name: "write_file",
+            name: createNewFileTool.function.name,
             arguments: JSON.stringify({
               filepath: "output.js",
-              content: "test",
+              contents: "test",
             }),
           },
         },
@@ -42,9 +45,9 @@ describe("Parallel Tool Calls - Basic", () => {
     const { ideMessenger, store } = await renderWithProviders(<Chat />);
 
     // Mock required responses
-    ideMessenger.responses["tools/evaluatePolicy"] = {
+    ideMessenger.responseHandlers["tools/evaluatePolicy"] = async () => ({
       policy: "allowedWithPermission",
-    };
+    });
     ideMessenger.responses["context/getSymbolsForFiles"] = {};
 
     // Setup mock model with direct Redux dispatch
@@ -52,6 +55,7 @@ describe("Parallel Tool Calls - Basic", () => {
     store.dispatch(
       updateConfig({
         ...currentConfig,
+        tools: [serializeTool(readFileTool), serializeTool(createNewFileTool)],
         selectedModelByRole: {
           ...currentConfig.selectedModelByRole,
           chat: {
