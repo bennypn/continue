@@ -94,6 +94,20 @@ export const uiSlice = createSlice({
     ) => {
       state.toolSettings[action.payload.toolName] = action.payload.policy;
     },
+    setEnabledToolsPolicy: (
+      state,
+      action: PayloadAction<{
+        tools: { name: string; defaultPolicy?: ToolPolicy }[];
+        policy: "allowedWithPermission" | "allowedWithoutPermission";
+      }>,
+    ) => {
+      for (const tool of action.payload.tools) {
+        const current = state.toolSettings[tool.name] ?? tool.defaultPolicy ?? DEFAULT_TOOL_SETTING;
+        if (current !== "disabled") {
+          state.toolSettings[tool.name] = action.payload.policy;
+        }
+      }
+    },
     clearToolPolicy: (state, action: PayloadAction<string>) => {
       delete state.toolSettings[action.payload];
     },
@@ -163,6 +177,7 @@ export const {
   setIsExploreDialogOpen,
   toggleToolSetting,
   setToolPolicy,
+  setEnabledToolsPolicy,
   clearToolPolicy,
   toggleToolGroupSetting,
   addTool,
