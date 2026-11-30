@@ -57,5 +57,6 @@ Do not merge or deploy until CI and manual integration checks pass. For rollback
 
 ## Changelog
 
+- Stop automatic tool continuation when a turn exceeds the continuation limit and show a message explaining how to resume.
 - Use a native Windows file URL in terminal path regression coverage, including a percent-encoded space.
 - Include the Windows package checksum and commit metadata in the validated CI artifact.

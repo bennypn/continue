@@ -82,10 +82,10 @@ export const streamNormalInput = createAsyncThunk<
     { legacySlashCommandData, depth = 0 },
     { dispatch, extra, getState },
   ) => {
-    if (process.env.NODE_ENV === "test" && depth > 50) {
-      const message = `Max stream depth of ${50} reached in test`;
-      console.error(message, JSON.stringify(getState(), null, 2));
-      throw new Error(message);
+    if (depth > 50) {
+      throw new Error(
+        "The agent reached the tool continuation limit for this turn. Send a new message to continue.",
+      );
     }
     const state = getState();
     const selectedChatModel = selectSelectedChatModel(state);

@@ -2,6 +2,7 @@ import { JSONContent } from "@tiptap/core";
 import { AssistantChatMessage, InputModifiers, PromptLog } from "core";
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore } from "../../util/test/mockStore";
+import { streamNormalInput } from "./streamNormalInput";
 import { streamResponseThunk } from "./streamResponse";
 
 // Mock system message construction to keep test readable
@@ -31,7 +32,7 @@ import {
 } from "core/tools/definitions";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
-import { RootState } from "../store";
+import { RootState, setupStore } from "../store";
 import { getRootStateWithClaude } from "./streamResponse.test";
 
 const grepTool = serializeTool(grepSearchTool);
@@ -81,6 +82,20 @@ beforeEach(() => {
   });
 
   mockGetBaseSystemMessage.mockReturnValue("You are a helpful assistant.");
+});
+
+it("stops tool continuations at the turn limit before contacting the model", async () => {
+  const ideMessenger = new MockIdeMessenger();
+  const store = setupStore({ ideMessenger });
+  const request = vi.spyOn(ideMessenger, "request");
+
+  const result = await store.dispatch(streamNormalInput({ depth: 51 }));
+
+  expect(streamNormalInput.rejected.match(result)).toBe(true);
+  expect(result).toMatchObject({
+    error: { message: expect.stringContaining("tool continuation limit") },
+  });
+  expect(request).not.toHaveBeenCalled();
 });
 
 describe("streamResponseThunk - tool calls", () => {
