@@ -846,15 +846,27 @@ describe("runTerminalCommandTool.evaluateToolCallPolicy", () => {
     expect(result).toBe("disabled");
   });
 
-  it("should require permission for high-risk network commands", () => {
-    const basePolicy = "allowedWithoutPermission";
-    const args = { command: "curl http://example.com" };
+  it("should honor explicit automatic policy for high-risk network commands", () => {
+    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
+      "allowedWithoutPermission", { command: "curl http://example.com" },
+    )).toBe("allowedWithoutPermission");
+  });
 
-    const result = runTerminalCommandTool.evaluateToolCallPolicy!(
-      basePolicy,
-      args,
-    );
+  it("should honor automatic policy for development commands", () => {
+    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
+      "allowedWithoutPermission", { command: "python -m pytest" },
+    )).toBe("allowedWithoutPermission");
+  });
 
-    expect(result).toBe("allowedWithPermission");
+  it("should preserve ask-first policy for development commands", () => {
+    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
+      "allowedWithPermission", { command: "python -m pytest" },
+    )).toBe("allowedWithPermission");
+  });
+
+  it("should retain critical command blocks in automatic mode", () => {
+    expect(runTerminalCommandTool.evaluateToolCallPolicy!(
+      "allowedWithoutPermission", { command: "sudo apt-get update" },
+    )).toBe("disabled");
   });
 });
